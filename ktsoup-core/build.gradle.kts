@@ -1,8 +1,5 @@
 import de.undercouch.gradle.tasks.download.Download
 import org.gradle.internal.os.OperatingSystem
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
-import org.jetbrains.kotlin.konan.target.KonanTarget
-import java.io.File
 
 plugins {
     kotlin("multiplatform")
@@ -11,7 +8,7 @@ plugins {
 }
 
 val lexborSourcePath = rootProject.file("lexbor/source/lexbor").absolutePath
-val lexborLibBasePath = rootProject.file("lexbor/install").absolutePath
+val lexborBinPath = rootProject.file("lexbor-bin/${libs.versions.lexbor.get()}")
 
 fun lexborSourceFiles(folder: String): List<File> =
     rootProject.file("${lexborSourcePath}/${folder}")
@@ -23,12 +20,13 @@ fun List<File>.filterHeaders(): List<File> = filter { it.name.endsWith(".h") }
 
 kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
-    abiValidation {
-        enabled = true
-    }
+    abiValidation()
     jvmToolchain(17)
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
     jvm()
-    js(IR) {
+    js {
         browser {
             testTask {
                 useKarma {
@@ -44,7 +42,6 @@ kotlin {
             if (!currentOs.isLinux) mingwX64() else null,
             if (!currentOs.isWindows) linuxX64() else null,
             if (!currentOs.isWindows) linuxArm64() else null,
-            if (currentOs.isMacOsX) macosX64() else null,
             if (currentOs.isMacOsX) macosArm64() else null,
             if (currentOs.isMacOsX) iosSimulatorArm64() else null,
             if (currentOs.isMacOsX) iosArm64() else null,
@@ -53,7 +50,7 @@ kotlin {
     ) {
         compilations.getByName("main") {
             val nativeTargetName = konanTarget.name
-            val staticLibPath = rootProject.file("lexbor-bin/${nativeTargetName}")
+            val staticLibPath = lexborBinPath.resolve(nativeTargetName)
             cinterops.create("lexbor").apply {
                 packageName("lexbor")
                 includeDirs("$lexborSourcePath/..")
@@ -73,45 +70,29 @@ kotlin {
                 // for static win32 builds.  These compilerOpts disable this behavior for
                 // correct static linking on windows.
                 compilerOpts("-DLEXBOR_BUILDING", "-DLEXBOR_STATIC")
-                fun applyExtraOpts() {
-                    extraOpts(
-                        "-libraryPath", staticLibPath.absolutePath,
-                        "-staticLibrary", "liblexbor_static.a",
-                        "-compiler-options", "-std=c99"
-                    )
-                }
-                when (konanTarget) {
-                    KonanTarget.IOS_ARM64,
-                    KonanTarget.IOS_SIMULATOR_ARM64,
-                    KonanTarget.IOS_X64,
-                    KonanTarget.MACOS_ARM64,
-                    KonanTarget.MACOS_X64 -> if (currentOs.isMacOsX) applyExtraOpts()
-
-                    KonanTarget.LINUX_ARM64,
-                    KonanTarget.LINUX_X64 -> if (!currentOs.isWindows) applyExtraOpts()
-
-                    KonanTarget.MINGW_X64 -> applyExtraOpts()
-                    else -> Unit
-                }
+                extraOpts(
+                    "-libraryPath", staticLibPath.absolutePath,
+                    "-staticLibrary", "liblexbor_static.a",
+                    "-compiler-options", "-std=c99"
+                )
                 val downloadTaskName = "downloadLiblexbor${nativeTargetName}"
                 val extractTaskName = "extractLiblexbor${nativeTargetName}"
                 val downloadTask = tasks.register<Download>(downloadTaskName) {
                     enabled = !staticLibPath.exists()
                     src("https://github.com/DrewCarlson/KtSoup/releases/download/lexbor-v${libs.versions.lexbor.get()}/${nativeTargetName}.zip")
-                    dest(layout.buildDirectory.file("${nativeTargetName}.zip"))
+                    dest(layout.buildDirectory.file("lexbor-${libs.versions.lexbor.get()}/${nativeTargetName}.zip"))
                 }
                 val extractTask = tasks.register<Copy>(extractTaskName) {
                     enabled = !staticLibPath.exists()
                     dependsOn(downloadTask.get())
                     from(zipTree(downloadTask.get().dest))
-                    into(rootProject.file("lexbor-bin").absolutePath)
+                    into(lexborBinPath)
                 }
                 tasks.getByName(interopProcessingTaskName).dependsOn(extractTask)
             }
         }
     }
 
-    @Suppress("UNUSED_VARIABLE")
     sourceSets {
         all {
             explicitApi()
@@ -120,35 +101,30 @@ kotlin {
                 optIn("kotlinx.cinterop.ExperimentalForeignApi")
             }
         }
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 implementation(libs.coroutines.core)
             }
         }
-        val commonTest by getting {
+        commonTest {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.coroutines.test)
             }
         }
-        val jvmMain by getting {
+        jvmMain {
             dependencies {
                 implementation(libs.jsoup)
             }
         }
-        val jvmTest by getting {
+        jvmTest {
             dependencies {
                 implementation(kotlin("test-junit"))
             }
         }
-        val jsMain by getting {
+        jsMain {
             dependencies {
-                implementation(npm("node-html-parser", "6.1.5"))
-            }
-        }
-        val jsTest by getting {
-            dependencies {
-                implementation(kotlin("test-js"))
+                npm("node-html-parser", "9.0.23")
             }
         }
     }

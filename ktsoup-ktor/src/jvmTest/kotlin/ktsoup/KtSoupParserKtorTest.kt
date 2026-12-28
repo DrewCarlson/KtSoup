@@ -17,10 +17,12 @@
 package ktsoup
 
 import io.ktor.client.*
+import io.ktor.client.engine.mock.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
-import io.ktor.utils.io.errors.*
+import io.ktor.http.*
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import java.lang.IllegalStateException
 import kotlin.test.*
 
@@ -62,8 +64,10 @@ class KtSoupParserKtorTest {
 
     @Test
     fun testKtorParse_InvalidContentType() = runTest {
+        val headers = headersOf(HttpHeaders.ContentType, "application/rss+xml; charset=utf-8")
+        parser = KtSoupParser.withClient(HttpClient(MockEngine { respond("<rss/>", headers = headers) }))
         val throwable = assertFailsWith<IllegalStateException> {
-            parser.parseRemote("https://news.ycombinator.com/rss")
+            parser.parseRemote("https://example.com/rss")
         }
         assertEquals(
             "Response indicated an unacceptable content type: application/rss+xml; charset=utf-8",
@@ -73,9 +77,10 @@ class KtSoupParserKtorTest {
 
     @Test
     fun testKtorParse_FailedResponse() = runTest {
-        val urlString = "https://news.ycombinator.com/does-not-exist"
+        val urlString = "https://example.com/does-not-exist"
+        parser = KtSoupParser.withClient(HttpClient(MockEngine { respondError(HttpStatusCode.NotFound) }))
         val throwable = assertFailsWith<IOException> {
-            KtSoupParser.parseRemote(urlString)
+            parser.parseRemote(urlString)
         }
         assertEquals(
             "Failed to fetch content with status '404 Not Found' for '$urlString'",

@@ -1,44 +1,38 @@
 import org.gradle.internal.os.OperatingSystem
-import org.gradle.nativeplatform.platform.internal.DefaultNativePlatform
 
 plugins {
     kotlin("multiplatform")
     alias(libs.plugins.mavenPublish)
 }
 
-val hostOs = DefaultNativePlatform.getCurrentOperatingSystem()
 val testGenSrcPath = "build/ktgen/config"
-val installTestConfig by tasks.registering {
-    val configFile = file("${testGenSrcPath}/config.kt")
-    onlyIf { !configFile.exists() }
-    doFirst {
-        file(testGenSrcPath).mkdirs()
-        if (!configFile.exists()) {
-            configFile.writeText(
-                """|package ktsoup
-                   |
-                   |const val RESOURCE_BASE_PATH = "${project.file("src/commonTest/resources").absolutePath}${File.separator}"
-                   |""".trimMargin().trimMargin().replace("\\", "\\\\")
-            )
-        }
+val installTestConfig = tasks.register("installTestConfig") {
+    val configFile = layout.projectDirectory.file("${testGenSrcPath}/config.kt").asFile
+    val resourcePath = file("src/commonTest/resources").absolutePath + File.separator
+    inputs.property("resourcePath", resourcePath)
+    outputs.file(configFile)
+    doLast {
+        configFile.writeText(
+            """|package ktsoup
+               |
+               |const val RESOURCE_BASE_PATH = "${resourcePath.replace("\\", "\\\\")}"
+               |""".trimMargin()
+        )
     }
 }
 
 kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
-    abiValidation {
-        enabled = true
-    }
+    abiValidation()
     jvmToolchain(17)
     jvm()
-    js(IR) {
+    js {
         nodejs()
     }
     val currentOs = OperatingSystem.current()
     if (!currentOs.isLinux) mingwX64()
     if (!currentOs.isWindows) linuxX64()
     if (!currentOs.isWindows) linuxArm64()
-    if (currentOs.isMacOsX) macosX64()
     if (currentOs.isMacOsX) macosArm64()
     if (currentOs.isMacOsX) iosSimulatorArm64()
     if (currentOs.isMacOsX) iosArm64()
@@ -54,35 +48,22 @@ kotlin {
 
     sourceSets {
         all { explicitApi() }
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 implementation(project(":ktsoup-core"))
                 implementation(libs.kotlinx.io.core)
             }
         }
-        val commonTest by getting {
+        commonTest {
             kotlin.srcDir(testGenSrcPath)
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.coroutines.test)
             }
         }
-        val jvmMain by getting {
-            dependencies {
-            }
-        }
-        val jvmTest by getting {
+        jvmTest {
             dependencies {
                 implementation(kotlin("test-junit"))
-            }
-        }
-        val jsMain by getting {
-            dependencies {
-            }
-        }
-        val jsTest by getting {
-            dependencies {
-                implementation(kotlin("test-js"))
             }
         }
     }

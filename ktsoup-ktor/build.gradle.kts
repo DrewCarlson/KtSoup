@@ -7,12 +7,10 @@ plugins {
 
 kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
-    abiValidation {
-        enabled = true
-    }
+    abiValidation()
     jvmToolchain(17)
     jvm()
-    js(IR) {
+    js {
         browser {
             testTask {
                 useKarma {
@@ -27,7 +25,6 @@ kotlin {
     if (!currentOs.isLinux) mingwX64()
     if (!currentOs.isWindows) linuxX64()
     if (!currentOs.isWindows) linuxArm64()
-    if (currentOs.isMacOsX) macosX64()
     if (currentOs.isMacOsX) macosArm64()
     if (currentOs.isMacOsX) iosSimulatorArm64()
     if (currentOs.isMacOsX) iosArm64()
@@ -36,7 +33,7 @@ kotlin {
 
     sourceSets {
         all { explicitApi() }
-        val commonMain by getting {
+        commonMain {
             dependencies {
                 implementation(project(":ktsoup-core"))
                 implementation(libs.ktor.client.core)
@@ -44,30 +41,18 @@ kotlin {
                 implementation(libs.coroutines.core)
             }
         }
-        val commonTest by getting {
+        commonTest {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.coroutines.test)
             }
         }
-        val jvmMain by getting {
-            dependencies {
-            }
-        }
-        val jvmTest by getting {
+        jvmTest {
             dependencies {
                 implementation(kotlin("test-junit"))
                 implementation(libs.ktor.client.cio)
                 implementation(libs.ktor.client.okhttp)
-            }
-        }
-        val jsMain by getting {
-            dependencies {
-            }
-        }
-        val jsTest by getting {
-            dependencies {
-                implementation(kotlin("test-js"))
+                implementation(libs.ktor.client.mock)
             }
         }
     }

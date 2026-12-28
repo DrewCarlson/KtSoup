@@ -1,4 +1,3 @@
-import com.diffplug.gradle.spotless.SpotlessApply
 import com.diffplug.gradle.spotless.SpotlessExtension
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
@@ -10,12 +9,11 @@ plugins {
     alias(libs.plugins.spotless)
     alias(libs.plugins.mavenPublish) apply false
     alias(libs.plugins.downloadPlugin) apply false
-    //id("com.louiscad.complete-kotlin") version "1.1.0"
 }
 
 allprojects {
     plugins.withType<NodeJsRootPlugin> {
-        the<YarnRootExtension>().lockFileDirectory = rootDir.resolve("gradle/kotlin-js-store")
+        the<YarnRootExtension>().lockFileDirectoryProperty = rootDir.resolve("gradle/kotlin-js-store")
     }
     repositories {
         mavenCentral()
@@ -30,9 +28,7 @@ dependencies {
 
 subprojects {
     apply(plugin = "org.jetbrains.kotlinx.kover")
-    configure<kotlinx.kover.gradle.plugin.dsl.KoverProjectExtension> {
-    }
-    rootProject.dependencies.add("kover", project(path))
+    rootProject.dependencies.add("kover", rootProject.dependencies.project(path))
 
     apply(plugin = "com.diffplug.spotless")
     configure<SpotlessExtension> {

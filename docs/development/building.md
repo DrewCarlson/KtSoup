@@ -26,4 +26,4 @@ Normally when running the project locally, the required artifacts are downloaded
 
 If you would like to build it yourself, the `.github/workflows/build-lexbor.yml` workflow provides all the details to
 make use of the `cmake-files` in this repository for cross-compilation.
-When you've created your build, place it in the `lexbor-bin/<Kotlin Target>/` folder and build as usual.
+When you've created your build, place it in the `lexbor-bin/<Lexbor version>/<Kotlin Target>/` folder and build as usual.
