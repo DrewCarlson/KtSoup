@@ -12,6 +12,8 @@ plugins {
 }
 
 allprojects {
+    version = System.getenv("GITHUB_REF")?.substringAfter("refs/tags/v", version.toString()) ?: version
+
     plugins.withType<NodeJsRootPlugin> {
         the<YarnRootExtension>().lockFileDirectoryProperty = rootDir.resolve("gradle/kotlin-js-store")
     }
@@ -39,10 +41,4 @@ subprojects {
     }
 
     apply(plugin = "org.jetbrains.dokka")
-}
-
-System.getenv("GITHUB_REF")?.let { ref ->
-    if (ref.startsWith("refs/tags/v")) {
-        version = ref.substringAfterLast("refs/tags/v")
-    }
 }
