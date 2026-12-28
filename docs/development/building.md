@@ -19,7 +19,7 @@ git submodule update --init --recursive
 For native targets, a static build of Lexbor is used.
 Pre-compiled artifacts are available in Github at tags prefixed with `lexbor-vX.X.X`.
 
-The current version is [`lexbor-v2.2.0`](https://github.com/DrewCarlson/KtSoup/releases/tag/lexbor-v2.2.0).
+The current version is [`lexbor-v3.0.1`](https://github.com/DrewCarlson/KtSoup/releases/tag/lexbor-v3.0.1).
 
 Normally when running the project locally, the required artifacts are downloaded automatically and placed into the
 `lexbor-bin` folder at the root of the project.
