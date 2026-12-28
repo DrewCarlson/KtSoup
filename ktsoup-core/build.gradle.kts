@@ -16,7 +16,10 @@ fun lexborSourceFiles(folder: String): List<File> =
         .orEmpty()
         .toList()
 
-fun List<File>.filterHeaders(): List<File> = filter { it.name.endsWith(".h") }
+// NOTE: The res.h files are internal tables that only compile after certain other headers.
+// Sorting is required because the order of listFiles() is different on each system.
+fun List<File>.filterHeaders(): List<File> =
+    filter { it.name.endsWith(".h") && !it.name.endsWith("res.h") }.sorted()
 
 kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
