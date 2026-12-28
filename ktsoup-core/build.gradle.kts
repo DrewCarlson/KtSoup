@@ -90,7 +90,7 @@ kotlin {
                     KonanTarget.LINUX_ARM64,
                     KonanTarget.LINUX_X64 -> if (!currentOs.isWindows) applyExtraOpts()
 
-                    KonanTarget.MINGW_X64 -> if (currentOs.isWindows) applyExtraOpts()
+                    KonanTarget.MINGW_X64 -> applyExtraOpts()
                     else -> Unit
                 }
                 val downloadTaskName = "downloadLiblexbor${nativeTargetName}"
