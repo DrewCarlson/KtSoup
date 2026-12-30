@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://drewcarlson.github.io/KtSoup/v0.7.1/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://drewcarlson.github.io/KtSoup/v0.7.1/1-getting-started/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://drewcarlson.github.io/KtSoup/v0.7.1/2-download/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://drewcarlson.github.io/KtSoup/v0.7.1/3-scraping-example/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://drewcarlson.github.io/KtSoup/v0.7.1/development/building/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+    <url>
+         <loc>https://drewcarlson.github.io/KtSoup/v0.7.1/development/documentation/</loc>
+         <lastmod>2026-12-30</lastmod>
+    </url>
+</urlset>
