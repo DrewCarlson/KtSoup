@@ -61,7 +61,7 @@ dependencies {
 
 ```toml
 [versions]
-ktsoup = "0.7.2-SNAPSHOT"
+ktsoup = "0.8.0-SNAPSHOT"
 
 [libraries]
 ktsoup-core = { module = "org.drewcarlson:ktsoup-core", version.ref = "ktsoup" }
