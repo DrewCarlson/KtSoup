@@ -34,6 +34,39 @@ class KtSoupDocumentTests {
     }
 
     @Test
+    fun testDocument_ParseEmptyInput() = withDocument("") { document ->
+        assertEquals("", document.title())
+        assertEquals("", document.body()?.textContent().orEmpty())
+    }
+
+    @Test
+    fun testDocument_ParseMultibyteTextAtEnd() = withDocument("<p>Café 世界 🎬") { document ->
+        assertEquals("Café 世界 🎬", document.querySelector("p")?.textContent())
+    }
+
+    @Test
+    fun testDocument_ParseLinkAfterMultibyteText() {
+        val prefix = "世界".repeat(6000)
+        withDocument("<p>$prefix</p><a href='/last'>最後</a>") { document ->
+            val link = assertNotNull(document.querySelector("a"))
+            assertEquals("/last", link.attr("href"))
+            assertEquals("最後", link.textContent())
+        }
+    }
+
+    @Test
+    fun testDocument_MultibyteLookups() {
+        val html = "<x-café id='東京' class='été' data-名='value'>Hello</x-café>"
+        withDocument(html) { document ->
+            val element = assertNotNull(document.getElementById("東京"))
+            assertEquals("value", element.attr("data-名"))
+            assertEquals(element, document.getElementsByClass("été").single())
+            assertEquals(element, document.getElementsByTagName("x-café").single())
+            assertEquals(element, document.querySelector("#東京"))
+        }
+    }
+
+    @Test
     fun testDocument_ParseChunked() {
         val chunks = SIMPLE_DOCUMENT.chunked(10)
         var currentChunk = 0

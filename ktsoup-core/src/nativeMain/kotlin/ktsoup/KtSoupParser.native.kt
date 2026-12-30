@@ -41,11 +41,12 @@ public actual interface KtSoupParser {
 private class KtSoupParserImpl : KtSoupParser {
 
     override fun parse(html: String): KtSoupDocument = memScoped {
+        val input = html.cstr
         val documentPointer = lxb_html_document_create()
         val status = lxb_html_document_parse(
             documentPointer,
-            html.cstr.ptr.reinterpret(),
-            html.length.convert(),
+            input.ptr.reinterpret(),
+            input.cStringLength,
         )
         check(status == LXB_STATUS_OK) { "Failed to parse HTML document." }
         KtSoupDocument(documentPointer)

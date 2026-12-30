@@ -20,6 +20,10 @@ import kotlinx.cinterop.*
 import lexbor.*
 import platform.posix.size_t
 
+// Kotlin includes the trailing NUL in cstr.size. Lexbor excludes it.
+internal val CValues<ByteVar>.cStringLength: size_t
+    get() = (size - 1).convert()
+
 internal fun CPointer<UByteVar>.toKStringFromUtf8(len: size_t): String {
     return readBytes(len.toInt()).decodeToString()
 }
@@ -65,10 +69,11 @@ internal fun querySelectorAll(
         lxb_selectors_init(it)
         defer { lxb_selectors_destroy(it, self_destroy = true) }
     }
+    val query = selector.cstr
     val list = lxb_css_selectors_parse(
         parser,
-        selector.cstr.ptr.reinterpret(),
-        selector.length.toULong(),
+        query.ptr.reinterpret(),
+        query.cStringLength,
     ) ?: return emptyList() // failed to parse selector, maybe throw?
     defer { lxb_css_selector_list_destroy_memory(list) }
 

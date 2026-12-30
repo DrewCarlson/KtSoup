@@ -49,10 +49,11 @@ public actual open class KtSoupElement internal constructor(
     }
 
     public actual fun attr(name: String): String? = memScoped {
+        val query = name.cstr
         lxb_dom_element_attr_by_name(
             elementPtr.pointed.readValue(),
-            name.cstr.ptr.reinterpret(),
-            name.length.convert(),
+            query.ptr.reinterpret(),
+            query.cStringLength,
         )?.let { attr ->
             val len = alloc<size_tVar>()
             lxb_dom_attr_value_noi(attr, len.ptr)?.toKStringFromUtf8(len.value)

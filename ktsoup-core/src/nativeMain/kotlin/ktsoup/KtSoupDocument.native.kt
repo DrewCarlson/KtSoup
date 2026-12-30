@@ -60,9 +60,9 @@ public actual class KtSoupDocument internal constructor(
             checkDocument().reinterpret(),
             collection,
             attrQuery.ptr.reinterpret(),
-            2uL,
+            attrQuery.cStringLength,
             idQuery.ptr.reinterpret(),
-            id.length.convert(),
+            idQuery.cStringLength,
             case_insensitive = true,
         )
         check(status == LXB_STATUS_OK) {
@@ -87,7 +87,7 @@ public actual class KtSoupDocument internal constructor(
             docPointer.reinterpret(),
             collection,
             classQuery.ptr.reinterpret(),
-            className.length.convert(),
+            classQuery.cStringLength,
         )
         check(status == LXB_STATUS_OK) {
             "Failed lxb_dom_elements_by_class_name for '$className'"
@@ -105,7 +105,7 @@ public actual class KtSoupDocument internal constructor(
             docPointer.reinterpret(),
             collection,
             tagQuery.ptr.reinterpret(),
-            tagName.length.convert(),
+            tagQuery.cStringLength,
         )
         check(status == LXB_STATUS_OK) {
             "Failed lxb_dom_elements_by_tag_name for '$tagName'"
