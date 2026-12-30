@@ -22,11 +22,11 @@ public actual open class KtSoupElement internal constructor(
     private val element: HTMLElement,
 ) : KtSoupNode(element) {
     public actual fun id(): String? {
-        return element.getAttribute("id").takeUnless(String::isEmpty)
+        return element.getAttribute("id")?.takeUnless(String::isEmpty)
     }
 
     public actual fun className(): String? {
-        return element.getAttribute("class").takeUnless(String::isEmpty)
+        return element.getAttribute("class")?.takeUnless(String::isEmpty)
     }
 
     public actual fun tagName(): String {
@@ -47,7 +47,7 @@ public actual open class KtSoupElement internal constructor(
         val keys = js("Object.keys(e.attributes)").unsafeCast<Array<String>>()
         return buildMap(keys.size) {
             keys.forEach { key ->
-                put(key, element.getAttribute(key))
+                put(key, element.getAttribute(key).orEmpty())
             }
         }
     }

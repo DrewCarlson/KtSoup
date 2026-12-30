@@ -25,6 +25,7 @@ internal external object HTMLParser {
 
 internal external interface Node {
     val nodeType: Int
+    val parentNode: Node?
     val innerText: String
     val textContent: String
 }
@@ -32,18 +33,21 @@ internal external interface Node {
 internal external class TextNode : Node {
     val text: String
     val isWhitespace: Boolean
+    override val parentNode: Node?
     override val nodeType: Int
     override val innerText: String
     override val textContent: String
 }
 
 internal external class CommentNode : Node {
+    override val parentNode: Node?
     override val nodeType: Int
     override val innerText: String
     override val textContent: String
 }
 
 internal external class HTMLElement : Node {
+    override val parentNode: Node?
     override val nodeType: Int
     override val innerText: String
     override val textContent: String
@@ -51,7 +55,6 @@ internal external class HTMLElement : Node {
     val tagName: String
     val outerHTML: String
 
-    val parentNode: Node
     val childNodes: Array<Node>
 
     fun getElementById(id: String): HTMLElement?
@@ -59,7 +62,7 @@ internal external class HTMLElement : Node {
     fun querySelectorAll(selector: String): Array<Node>
     fun querySelector(selector: String): Node?
 
-    fun getAttribute(key: String): String
+    fun getAttribute(key: String): String?
 
     val attributes: dynamic
 }

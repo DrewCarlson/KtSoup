@@ -25,6 +25,62 @@ import kotlin.test.*
 class KtSoupDocumentTests {
 
     @Test
+    fun testInvalidChunkSizes() = runTest {
+        assertFailsWith<IllegalArgumentException> { KtSoupParser.parseChunked(0) { -1 } }
+        assertFailsWith<IllegalArgumentException> { KtSoupParser.parseChunkedAsync(-1) { -1 } }
+        assertFailsWith<IllegalArgumentException> { KtSoupParser.parseChunked(1) { 2 } }
+        assertFailsWith<IllegalArgumentException> { KtSoupParser.parseChunkedAsync(1) { -2 } }
+    }
+
+    @Test
+    fun testChunkReaderFailure() = runTest {
+        val failure = IllegalStateException("Read failed")
+        val thrown = assertFailsWith<IllegalStateException> {
+            KtSoupParser.parseChunkedAsync { throw failure }
+        }
+        assertEquals(failure.message, thrown.message)
+    }
+
+    @Test
+    fun testChunkedEmptyReadAndEof() {
+        val bytes = "<p>ok</p>".encodeToByteArray()
+        var reads = 0
+        KtSoupParser.parseChunked { buffer ->
+            when (++reads) {
+                1 -> 0
+                2 -> {
+                    bytes.copyInto(buffer)
+                    bytes.size
+                }
+                3 -> -1
+                else -> error("Read after EOF")
+            }
+        }.use { assertEquals("ok", it.querySelector("p")?.textContent()) }
+        assertEquals(3, reads)
+    }
+
+    @Test
+    fun testChunkedUtf8() = runTest {
+        val text = "Café 世界 🎬".repeat(100)
+        val bytes = "<p>$text</p>".encodeToByteArray()
+        var offset = 0
+        fun read(buffer: ByteArray): Int {
+            if (offset == bytes.size) return -1
+            val count = minOf(buffer.size, bytes.size - offset)
+            bytes.copyInto(buffer, endIndex = offset + count, startIndex = offset)
+            offset += count
+            return count
+        }
+        KtSoupParser.parseChunked(7, ::read).use {
+            assertEquals(text, it.querySelector("p")?.textContent())
+        }
+        offset = 0
+        KtSoupParser.parseChunkedAsync(7) { read(it) }.use {
+            assertEquals(text, it.querySelector("p")?.textContent())
+        }
+    }
+
+    @Test
     fun testDocument_ParseAndClose() {
         val document = KtSoupParser.parse(SIMPLE_DOCUMENT)
         document.close()

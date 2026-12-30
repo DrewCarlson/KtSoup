@@ -41,6 +41,17 @@ class KtSoupParserKtorTest {
     }
 
     @Test
+    fun testKtorParse_Html() = runTest {
+        val headers = headersOf(HttpHeaders.ContentType, "Text/HTML; charset=utf-8")
+        parser = KtSoupParser.withClient(HttpClient(MockEngine {
+            respond("<title>Café 世界</title>", headers = headers)
+        }))
+        parser.parseRemote("https://example.com").use {
+            assertEquals("Café 世界", it.title())
+        }
+    }
+
+    @Test
     fun testKtorParse_DefaultClient() = runTest {
         val document = KtSoupParser.parseRemote("https://duckduckgo.com")
         assertTrue(document.title().startsWith("DuckDuckGo"))

@@ -49,38 +49,26 @@ private class KtSoupParserImpl : KtSoupParser {
     override fun parseChunked(
         bufferSize: Int,
         getChunk: (buffer: ByteArray) -> Int,
-    ): KtSoupDocument {
-        val buffer = ByteArray(bufferSize)
-        var out = ByteArray(0)
-        var totalBytes = 0
-
-        var bytes = getChunk(buffer)
-        while (bytes != -1) {
-            out = out.copyOf(totalBytes + bytes)
-            buffer.copyInto(out, totalBytes, 0, bytes)
-            totalBytes += bytes
-
-            bytes = getChunk(buffer)
-        }
-        return KtSoupDocument(HTMLParser.parse(out.decodeToString()))
-    }
+    ): KtSoupDocument = parseChunks(bufferSize, getChunk)
 
     override suspend fun parseChunkedAsync(
         bufferSize: Int,
         getChunk: suspend (buffer: ByteArray) -> Int,
-    ): KtSoupDocument {
-        val buffer = ByteArray(bufferSize)
-        var out = ByteArray(0)
-        var totalBytes = 0
+    ): KtSoupDocument = parseChunks(bufferSize) { getChunk(it) }
 
-        var bytes = getChunk(buffer)
-        while (bytes != -1) {
-            out = out.copyOf(totalBytes + bytes)
-            buffer.copyInto(out, totalBytes, 0, bytes)
-            totalBytes += bytes
-
-            bytes = getChunk(buffer)
+    private inline fun parseChunks(bufferSize: Int, getChunk: (ByteArray) -> Int): KtSoupDocument {
+        val buffer = chunkBuffer(bufferSize)
+        var bytes = ByteArray(bufferSize)
+        var size = 0
+        while (true) {
+            val count = buffer.readChunk(getChunk)
+            if (count == -1) break
+            check(size <= Int.MAX_VALUE - count) { "HTML document is too large" }
+            val end = size + count
+            if (end > bytes.size) bytes = bytes.copyOf(maxOf(end, bytes.size * 2))
+            buffer.copyInto(bytes, destinationOffset = size, endIndex = count)
+            size = end
         }
-        return KtSoupDocument(HTMLParser.parse(out.decodeToString()))
+        return parse(bytes.decodeToString(endIndex = size))
     }
 }

@@ -42,65 +42,52 @@ private class KtSoupParserImpl : KtSoupParser {
 
     override fun parse(html: String): KtSoupDocument = memScoped {
         val input = html.cstr
-        val documentPointer = lxb_html_document_create()
+        val documentPointer = checkNotNull(lxb_html_document_create())
         val status = lxb_html_document_parse(
             documentPointer,
             input.ptr.reinterpret(),
             input.cStringLength,
         )
-        check(status == LXB_STATUS_OK) { "Failed to parse HTML document." }
+        if (status != LXB_STATUS_OK) {
+            lxb_html_document_destroy(documentPointer)
+            error("Failed to parse HTML document.")
+        }
         KtSoupDocument(documentPointer)
     }
 
     override fun parseChunked(
         bufferSize: Int,
         getChunk: (buffer: ByteArray) -> Int,
-    ): KtSoupDocument = memScoped {
-        val parser = lxb_html_parser_create()
-        var status = lxb_html_parser_init(parser)
-        defer { lxb_html_parser_destroy(parser) }
-        check(status == LXB_STATUS_OK) { "Failed to initialize HTML parser." }
-
-        val documentPtr = lxb_html_parse_chunk_begin(parser)
-        val buffer = ByteArray(bufferSize)
-
-        var byteCount = getChunk(buffer)
-        while (byteCount != -1) {
-            val bufferPtr = buffer.toCValues().ptr
-            status = lxb_html_parse_chunk_process(parser, bufferPtr.reinterpret(), byteCount.toULong())
-            check(status == LXB_STATUS_OK) { "Failed to process HTML chunk." }
-            byteCount = getChunk(buffer)
-        }
-
-        status = lxb_html_parse_chunk_end(parser)
-        check(status == LXB_STATUS_OK) { "Failed to parse HTML document." }
-
-        return KtSoupDocument(documentPtr)
-    }
+    ): KtSoupDocument = parseChunks(bufferSize, getChunk)
 
     override suspend fun parseChunkedAsync(
         bufferSize: Int,
         getChunk: suspend (buffer: ByteArray) -> Int,
-    ): KtSoupDocument = memScoped {
-        val parser = lxb_html_parser_create()
-        var status = lxb_html_parser_init(parser)
-        defer { lxb_html_parser_destroy(parser) }
-        check(status == LXB_STATUS_OK) { "Failed to initialize HTML parser." }
+    ): KtSoupDocument = parseChunks(bufferSize) { getChunk(it) }
 
-        val documentPtr = lxb_html_parse_chunk_begin(parser)
-        val buffer = ByteArray(bufferSize)
-
-        var byteCount = getChunk(buffer)
-        while (byteCount != -1) {
-            val bufferPtr = buffer.toCValues().ptr
-            status = lxb_html_parse_chunk_process(parser, bufferPtr.reinterpret(), byteCount.toULong())
-            check(status == LXB_STATUS_OK) { "Failed to process HTML chunk." }
-            byteCount = getChunk(buffer)
+    private inline fun parseChunks(bufferSize: Int, getChunk: (ByteArray) -> Int): KtSoupDocument {
+        val buffer = chunkBuffer(bufferSize)
+        val parser = checkNotNull(lxb_html_parser_create())
+        try {
+            check(lxb_html_parser_init(parser) == LXB_STATUS_OK) { "Failed to initialize HTML parser." }
+            val document = checkNotNull(lxb_html_parse_chunk_begin(parser))
+            try {
+                while (true) {
+                    val count = buffer.readChunk(getChunk)
+                    if (count == -1) break
+                    val status = buffer.usePinned {
+                        lxb_html_parse_chunk_process(parser, it.addressOf(0).reinterpret(), count.convert())
+                    }
+                    check(status == LXB_STATUS_OK) { "Failed to process HTML chunk." }
+                }
+                check(lxb_html_parse_chunk_end(parser) == LXB_STATUS_OK) { "Failed to parse HTML document." }
+                return KtSoupDocument(document)
+            } catch (error: Throwable) {
+                lxb_html_document_destroy(document)
+                throw error
+            }
+        } finally {
+            lxb_html_parser_destroy(parser)
         }
-
-        status = lxb_html_parse_chunk_end(parser)
-        check(status == LXB_STATUS_OK) { "Failed to parse HTML document." }
-
-        return KtSoupDocument(documentPtr)
     }
 }

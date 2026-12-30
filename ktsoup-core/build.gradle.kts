@@ -51,6 +51,7 @@ kotlin {
             if (currentOs.isMacOsX) iosX64() else null,
         )
     ) {
+        compilerOptions.optIn.add("kotlinx.cinterop.ExperimentalForeignApi")
         compilations.getByName("main") {
             val nativeTargetName = konanTarget.name
             val staticLibPath = lexborBinPath.resolve(nativeTargetName)
@@ -101,7 +102,6 @@ kotlin {
             explicitApi()
             languageSettings {
                 optIn("kotlin.ExperimentalStdlibApi")
-                optIn("kotlinx.cinterop.ExperimentalForeignApi")
             }
         }
         commonMain {

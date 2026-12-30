@@ -56,22 +56,22 @@ public actual open class KtSoupElement internal constructor(
             query.cStringLength,
         )?.let { attr ->
             val len = alloc<size_tVar>()
-            lxb_dom_attr_value_noi(attr, len.ptr)?.toKStringFromUtf8(len.value)
+            lxb_dom_attr_value_noi(attr, len.ptr)?.toKStringFromUtf8(len.value).orEmpty()
         }
     }
 
     public actual fun attrs(): Map<String, String> {
         val attrMap = mutableMapOf<String, String>()
         memScoped {
+            val len = alloc<size_tVar>()
             var attr = lxb_dom_element_first_attribute_noi(elementPtr)
             while (attr != null) {
-                val len = alloc<size_tVar>()
                 val attrName = lxb_dom_attr_qualified_name(attr, len.ptr)
                     ?.toKStringFromUtf8(len.value)
                 val attrValue = lxb_dom_attr_value_noi(attr, len.ptr)
                     ?.toKStringFromUtf8(len.value)
-                if (attrName != null && attrValue != null) {
-                    attrMap[attrName] = attrValue
+                if (attrName != null) {
+                    attrMap[attrName] = attrValue.orEmpty()
                 }
                 attr = lxb_dom_element_next_attribute_noi(attr)
             }

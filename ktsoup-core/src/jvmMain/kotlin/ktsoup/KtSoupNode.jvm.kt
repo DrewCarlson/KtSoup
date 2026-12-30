@@ -53,11 +53,8 @@ public actual open class KtSoupNode internal constructor(
     }
 
     public actual fun child(index: Int): KtSoupNode? {
-        return try {
-            node.childNode(index)
-        } catch (e: IndexOutOfBoundsException) {
-            null
-        }?.wrap()
+        if (index !in 0 until node.childNodeSize()) return null
+        return node.childNode(index).wrap()
     }
 
     public actual fun children(): List<KtSoupNode> {

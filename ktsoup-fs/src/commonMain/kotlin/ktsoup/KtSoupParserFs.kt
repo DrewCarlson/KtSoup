@@ -49,8 +49,8 @@ public fun KtSoupParser.parseFile(
     bufferSize: Int = DEFAULT_PARSE_BUFFER_SIZE,
 ): KtSoupDocument {
     return SystemFileSystem.source(path).buffered().use { source ->
-        parseChunked { buffer ->
-            source.readAtMostTo(buffer, endIndex = bufferSize)
+        parseChunked(bufferSize) { buffer ->
+            source.readAtMostTo(buffer)
         }
     }
 }

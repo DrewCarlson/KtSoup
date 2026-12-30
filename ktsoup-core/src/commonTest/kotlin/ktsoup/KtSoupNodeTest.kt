@@ -21,6 +21,29 @@ import kotlin.test.*
 class KtSoupNodeTest {
 
     @Test
+    fun testNegativeChildIndex() = withDocument("<p>text</p>") { document ->
+        val paragraph = assertNotNull(document.querySelector("p"))
+        assertNull(paragraph.child(-1))
+    }
+
+    @Test
+    fun testTextParent() = withDocument("<p>text</p>") { document ->
+        val paragraph = assertNotNull(document.querySelector("p"))
+        assertEquals(paragraph, paragraph.child(0)?.parent())
+    }
+
+    @Test
+    fun testEmptyAndMissingAttributes() = withDocument("<p data-a='' hidden>text</p>") { document ->
+        val paragraph = assertNotNull(document.querySelector("p"))
+        assertNull(paragraph.id())
+        assertNull(paragraph.className())
+        assertNull(paragraph.attr("missing"))
+        assertEquals("", paragraph.attr("data-a"))
+        assertEquals("", paragraph.attr("hidden"))
+        assertEquals(mapOf("data-a" to "", "hidden" to ""), paragraph.attrs())
+    }
+
+    @Test
     fun test() = withDocument(SIMPLE_DOCUMENT) { document ->
         val div = document.querySelector("#test-id")
         assertNotNull(div)

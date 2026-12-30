@@ -34,7 +34,7 @@ public actual open class KtSoupElement internal constructor(
     }
 
     public actual fun attr(name: String): String? {
-        return element.attr(name).takeUnless(String::isEmpty)
+        return element.attr(name).takeIf { it.isNotEmpty() || element.hasAttr(name) }
     }
 
     public actual fun attrs(): Map<String, String> {

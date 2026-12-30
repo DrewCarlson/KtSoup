@@ -53,7 +53,7 @@ public actual open class KtSoupNode internal constructor(
     }
 
     public actual fun parent(): KtSoupNode? {
-        return asHtmlElement()?.parentNode?.wrap()
+        return node.parentNode?.wrap()
     }
 
     private fun asHtmlElement(): HTMLElement? =

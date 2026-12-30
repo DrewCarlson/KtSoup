@@ -61,8 +61,8 @@ public expect interface KtSoupParser {
      * **Javascript Note:** node-html-parser only supports parsing strings, so the entire file
      * will be loaded into memory and parsed in one go.
      *
-     * @param bufferSize The size of the buffer to provide to [getChunk].
-     * @param getChunk A function to fill the provided buffer, returning the number of bytes or -1 when exhausted.
+     * @param bufferSize The positive size of the buffer to provide to [getChunk].
+     * @param getChunk A function to fill the provided buffer, returning the number of bytes written or -1 at EOF.
      * @return The parsed document as a [KtSoupDocument].
      */
     public fun parseChunked(
@@ -77,12 +77,25 @@ public expect interface KtSoupParser {
      * **Javascript Note:** node-html-parser only supports parsing strings, so the entire file
      * will be loaded into memory and parsed in one go.
      *
-     * @param bufferSize The size of the buffer to provide to [getChunk].
-     * @param getChunk A function to fill the provided buffer, returning the number of bytes or -1 when exhausted.
+     * @param bufferSize The positive size of the buffer to provide to [getChunk].
+     * @param getChunk A function to fill the provided buffer, returning the number of bytes written or -1 at EOF.
      * @return The parsed document as a [KtSoupDocument].
      */
     public suspend fun parseChunkedAsync(
         bufferSize: Int = DEFAULT_PARSE_BUFFER_SIZE,
         getChunk: suspend (buffer: ByteArray) -> Int,
     ): KtSoupDocument
+}
+
+internal fun chunkBuffer(size: Int): ByteArray {
+    require(size > 0) { "Buffer size must be positive" }
+    return ByteArray(size)
+}
+
+internal inline fun ByteArray.readChunk(read: (ByteArray) -> Int): Int {
+    while (true) {
+        val count = read(this)
+        require(count in -1..size) { "Invalid chunk size $count for a buffer of $size bytes" }
+        if (count != 0) return count
+    }
 }

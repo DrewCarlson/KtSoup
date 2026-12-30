@@ -21,7 +21,6 @@ import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.utils.io.*
-import kotlinx.coroutines.*
 import kotlinx.io.IOException
 
 private val httpClientMap = mutableMapOf<KtSoupParser, HttpClient>()
@@ -42,23 +41,18 @@ private val acceptedContentTypes = listOf(
  * @throws IOException When the response indicates a status code >= 300 (i.e. an error).
  * @return The parsed HTML document as a [KtSoupDocument].
  */
-public suspend fun KtSoupParser.parseRemote(urlString: String): KtSoupDocument = coroutineScope {
-    val response = getOrCreateClient().get(urlString)
-    if (response.status.isSuccess()) {
-        val contentType = checkNotNull(response.contentType())
-        val isAcceptedContentType = acceptedContentTypes.any {
-            it.contentSubtype == contentType.contentSubtype &&
-                it.contentType == contentType.contentType
+public suspend fun KtSoupParser.parseRemote(urlString: String): KtSoupDocument =
+    getOrCreateClient().prepareGet(urlString).execute { response ->
+        if (!response.status.isSuccess()) {
+            throw IOException("Failed to fetch content with status '${response.status}' for '$urlString'")
         }
-        check(isAcceptedContentType) {
+        val contentType = checkNotNull(response.contentType())
+        check(contentType.withoutParameters() in acceptedContentTypes) {
             "Response indicated an unacceptable content type: $contentType"
         }
-        val bodyChannel = response.bodyAsChannel()
-        parseChunkedAsync { buf -> bodyChannel.readAvailable(buf) }
-    } else {
-        throw IOException("Failed to fetch content with status '${response.status}' for '$urlString'")
+        val channel = response.bodyAsChannel()
+        parseChunkedAsync { channel.readAvailable(it) }
     }
-}
 
 /**
  * Create a new [KtSoupParser] that will use a [HttpClient] configured by [block]

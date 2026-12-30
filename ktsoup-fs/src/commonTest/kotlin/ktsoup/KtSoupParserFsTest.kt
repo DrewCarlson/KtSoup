@@ -27,6 +27,13 @@ private const val LARGE_DOCUMENT_PATH = "${RESOURCE_BASE_PATH}LargeDocument.html
 class KtSoupParserFsTest {
 
     @Test
+    fun testParse_LargeBuffer() {
+        KtSoupParser.parseFile(SIMPLE_DOCUMENT_PATH, bufferSize = 8192).use { document ->
+            assertNotNull(document.querySelector("#test-id"))
+        }
+    }
+
+    @Test
     fun testParse_FilePathString() {
         KtSoupParser.parseFile(SIMPLE_DOCUMENT_PATH).use { document ->
             assertNotNull(document.querySelector("#test-id"))

@@ -16,7 +16,6 @@
  */
 package ktsoup
 
-import kotlinx.coroutines.runBlocking
 import java.io.InputStream
 
 internal class ChunkedInputStream(
@@ -24,75 +23,27 @@ internal class ChunkedInputStream(
     private val getChunk: (buffer: ByteArray) -> Int,
 ) : InputStream() {
 
-    private val buffer: ByteArray = ByteArray(bufferSize)
-    private var bufferPos = 0
-    private var bufferLimit = 0
+    private val buffer = chunkBuffer(bufferSize)
+    private var position = 0
+    private var limit = 0
 
-    override fun read(): Int {
-        if (bufferPos >= bufferLimit) {
-            bufferLimit = getChunk(buffer)
-            bufferPos = 0
-
-            if (bufferLimit == -1) {
-                return -1 // end of stream
-            }
+    private fun hasData(): Boolean {
+        if (position == limit) {
+            limit = buffer.readChunk(getChunk)
+            position = 0
         }
-
-        return buffer[bufferPos++].toInt() and 0xff
+        return limit != -1
     }
+
+    override fun read(): Int = if (hasData()) buffer[position++].toInt() and 0xff else -1
 
     override fun read(b: ByteArray, off: Int, len: Int): Int {
-        if (bufferPos >= bufferLimit) {
-            bufferLimit = getChunk(buffer)
-            bufferPos = 0
-
-            if (bufferLimit == -1) {
-                return -1 // end of stream
-            }
-        }
-
-        val bytesRead = len.coerceAtMost(bufferLimit - bufferPos)
-        System.arraycopy(buffer, bufferPos, b, off, bytesRead)
-        bufferPos += bytesRead
-        return bytesRead
-    }
-}
-
-internal class BlockingChunkedInputStream(
-    bufferSize: Int,
-    private val getChunk: suspend (buffer: ByteArray) -> Int,
-) : InputStream() {
-
-    private val buffer: ByteArray = ByteArray(bufferSize)
-    private var bufferPos = 0
-    private var bufferLimit = 0
-
-    override fun read(): Int {
-        if (bufferPos >= bufferLimit) {
-            bufferLimit = runBlocking { getChunk(buffer) }
-            bufferPos = 0
-
-            if (bufferLimit == -1) {
-                return -1 // end of stream
-            }
-        }
-
-        return buffer[bufferPos++].toInt() and 0xff
-    }
-
-    override fun read(b: ByteArray, off: Int, len: Int): Int {
-        if (bufferPos >= bufferLimit) {
-            bufferLimit = runBlocking { getChunk(buffer) }
-            bufferPos = 0
-
-            if (bufferLimit == -1) {
-                return -1 // end of stream
-            }
-        }
-
-        val bytesRead = len.coerceAtMost(bufferLimit - bufferPos)
-        System.arraycopy(buffer, bufferPos, b, off, bytesRead)
-        bufferPos += bytesRead
-        return bytesRead
+        if (off < 0 || len < 0 || off > b.size - len) throw IndexOutOfBoundsException()
+        if (len == 0) return 0
+        if (!hasData()) return -1
+        val count = minOf(len, limit - position)
+        buffer.copyInto(b, off, position, position + count)
+        position += count
+        return count
     }
 }

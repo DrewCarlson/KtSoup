@@ -64,6 +64,7 @@ public actual open class KtSoupNode(
     }
 
     public actual fun child(index: Int): KtSoupNode? {
+        if (index < 0) return null
         var childNode = nodePtr.pointed.first_child
         var i = 0
         while (childNode != null && i < index) {

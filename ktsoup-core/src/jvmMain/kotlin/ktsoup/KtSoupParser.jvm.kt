@@ -16,6 +16,11 @@
  */
 package ktsoup
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import java.io.InputStream
 
@@ -63,9 +68,9 @@ internal class KtSoupParserImpl : KtSoupParser {
     override suspend fun parseChunkedAsync(
         bufferSize: Int,
         getChunk: suspend (buffer: ByteArray) -> Int,
-    ): KtSoupDocument {
-        val inputStream = BlockingChunkedInputStream(bufferSize, getChunk)
-        return KtSoupDocument(Jsoup.parse(inputStream, null, ""))
+    ): KtSoupDocument = withContext(Dispatchers.IO) {
+        val parent = currentCoroutineContext().job
+        parseChunked(bufferSize) { buffer -> runBlocking(parent) { getChunk(buffer) } }
     }
 
     override fun parse(inputStream: InputStream): KtSoupDocument {
